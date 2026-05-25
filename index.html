@@ -1,0 +1,2861 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>우주 행성 머지! - INU's Cosmic Merge Adventure</title>
+    <!-- Google Fredoka & Outfit Fonts (둥글고 귀여운 폰트) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0c0822;
+            --board-bg: rgba(255, 255, 255, 0.07);
+            --board-border: rgba(255, 255, 255, 0.15);
+            --cell-bg: rgba(255, 255, 255, 0.05);
+            --text-color: #ffffff;
+            --text-muted: #b0a9df;
+            --accent-color: #ffda79;
+        }
+
+        /* 기본 레이아웃 및 리셋 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Fredoka', 'Outfit', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #09061a 0%, #0d0927 40%, #170d3d 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        html {
+            height: -webkit-fill-available;
+        }
+
+        #root {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        /* 게임 메인 컨테이너 */
+        .game-container {
+            width: 100%;
+            max-width: 460px;
+            height: 100%;
+            max-height: 820px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* 우주 반짝이는 배경효과 */
+        .space-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .star {
+            position: absolute;
+            background: #ffffff;
+            border-radius: 50%;
+            animation: twinkle 3s infinite ease-in-out;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.1; transform: scale(0.8); }
+            50% { opacity: 0.9; transform: scale(1.2); }
+        }
+
+        /* 헤더 디자인 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 5px;
+        }
+
+        .logo-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .game-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, #ffe259, #ffa751, #ff416c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 10px rgba(255, 167, 81, 0.2);
+            letter-spacing: -0.5px;
+        }
+
+        .game-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: -2px;
+        }
+
+        .score-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .score-box {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            padding: 6px 12px;
+            text-align: center;
+            min-width: 65px;
+            backdrop-filter: blur(8px);
+        }
+
+        .score-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .score-value {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .controls-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px;
+            gap: 10px;
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            outline: none;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.08) rotate(5deg);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .action-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: none;
+            stroke: #ffffff;
+            stroke-width: 2.2;
+        }
+
+        /* 우주선 리셋 버튼 특화 */
+        .btn-rocket {
+            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+            border: none;
+            box-shadow: 0 4px 15px rgba(255, 65, 108, 0.4);
+        }
+        .btn-rocket:hover {
+            background: linear-gradient(135deg, #ff4b2b, #ff416c);
+            box-shadow: 0 6px 20px rgba(255, 65, 108, 0.6);
+        }
+
+        /* ⚙️ 난이도 필터 탭바 스타일 */
+        .difficulty-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            padding: 4px;
+            margin: 4px 5px 8px 5px;
+            gap: 4px;
+            backdrop-filter: blur(8px);
+        }
+        .diff-tab {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 8px 0;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+            outline: none;
+        }
+        .diff-tab:hover {
+            background: rgba(255, 255, 255, 0.03);
+            color: #ffffff;
+        }
+        .diff-tab.active {
+            background: linear-gradient(135deg, #00c6ff, #0072ff);
+            color: #ffffff;
+            font-weight: 700;
+            box-shadow: 0 3px 10px rgba(0, 114, 255, 0.3);
+        }
+        .diff-tab.active.diff-hard {
+            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+            box-shadow: 0 3px 10px rgba(255, 65, 108, 0.3);
+        }
+
+        /* ☄️ 진화 도표 가이드 둥글고 귀엽게 */
+        .evolution-container {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 10px 14px;
+            margin: 5px 0;
+            backdrop-filter: blur(8px);
+        }
+
+        .evolution-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .evolution-title {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .evolution-list {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            overflow-x: auto;
+            scrollbar-width: thin; /* Firefox */
+            scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+            padding-bottom: 6px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .evolution-list::-webkit-scrollbar {
+            height: 4px;
+            display: block;
+        }
+
+        .evolution-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .evolution-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 10px;
+        }
+
+        .evolution-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .evolution-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-shrink: 0;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .evolution-item:hover {
+            transform: translateY(-2px);
+        }
+
+        .evolution-node {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .evolution-node .face {
+            transform: scale(0.48);
+            transform-origin: center center;
+        }
+
+        .evolution-item.active .evolution-node {
+            transform: scale(1.15);
+            border-color: #ffe259;
+            box-shadow: 0 0 10px rgba(255, 226, 89, 0.6);
+        }
+
+        .evolution-name {
+            font-size: 0.6rem;
+            margin-top: 4px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .evolution-arrow {
+            color: rgba(255, 255, 255, 0.15);
+            font-size: 0.8rem;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        /* 🎮 메인 게임 보드 */
+        .board-wrapper {
+            position: relative;
+            width: 100%;
+            padding-top: 122%; /* 4:5 비율 세로 최적화 */
+            margin-top: 10px;
+            margin-bottom: 15px;
+        }
+
+        .board {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--board-bg);
+            border: 2px solid var(--board-border);
+            border-radius: 28px;
+            padding: 8px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(5, 1fr); /* 5행 */
+            gap: 8px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4), inset 0 2px 10px rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            touch-action: none; /* 브라우저 스크롤/바운스 방지 */
+        }
+
+        /* 그리드 빈 칸 */
+        .cell {
+            background: var(--cell-bg);
+            border-radius: 18px;
+            width: 100%;
+            height: 100%;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* 🪐 움직이는 타일 핵심 시스템 */
+        .tile {
+            position: absolute;
+            width: 25%;
+            height: 20%; /* 5행이므로 20% */
+            padding: 6px;
+            box-sizing: border-box;
+            z-index: 10;
+            transition: transform 140ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .tile-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 행성 몸체 기본 형태 - 84% 크기로 줄여 둥둥 떠있는 예쁜 연출 */
+        .planet {
+            width: 84%;
+            height: 84%;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 -5px 10px rgba(0,0,0,0.35), 0 5px 12px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+            overflow: visible; /* 데코 요소들이 튀어나갈 수 있게 설정 */
+        }
+
+        /* 타일 상태 애니메이션 */
+        .tile-new .planet {
+            animation: pop-in 220ms cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .tile-merged .planet {
+            animation: bounce-merge 250ms cubic-bezier(0.175, 0.885, 0.32, 1.3) forwards;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes bounce-merge {
+            0% { transform: scale(0.85); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        /* 1단계: 우주 먼지 (White Space Cloud - 보송보송 은하 구름 모양) */
+        .p-1 { 
+            background: linear-gradient(135deg, #ffffff 0%, #edf2f7 100%);
+            border-radius: 50%;
+            position: relative;
+            box-shadow: inset 0 -3px 8px rgba(0,0,0,0.06), 
+                        0 0 15px rgba(255, 255, 255, 0.6), 
+                        0 4px 12px rgba(0,0,0,0.15);
+            filter: drop-shadow(0 3px 8px rgba(255, 255, 255, 0.45));
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+        .dust-bubble {
+            position: absolute;
+            background: linear-gradient(135deg, #ffffff 0%, #edf2f7 100%);
+            border-radius: 50%;
+            box-shadow: inset -1px -2px 4px rgba(0,0,0,0.05), inset 1px 1px 2px rgba(255,255,255,0.8);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .db-1 {
+            width: 60%;
+            height: 60%;
+            top: -20%;
+            left: 8%;
+        }
+        .db-2 {
+            width: 55%;
+            height: 55%;
+            bottom: 12%;
+            right: -14%;
+        }
+        .db-3 {
+            width: 48%;
+            height: 48%;
+            bottom: -15%;
+            left: 12%;
+        }
+        .db-4 {
+            width: 40%;
+            height: 40%;
+            top: 15%;
+            left: -12%;
+        }
+        .dust-particle {
+            position: absolute;
+            background: #ffffff;
+            border-radius: 50%;
+            opacity: 0.7;
+            animation: float-particle 3s infinite ease-in-out;
+            pointer-events: none;
+            box-shadow: 0 0 5px rgba(255,255,255,0.7);
+        }
+        .dp-1 { width: 6px; height: 6px; top: -14%; right: 10%; animation-delay: 0.5s; }
+        .dp-2 { width: 5px; height: 5px; bottom: 6%; left: -14%; animation-delay: 1.2s; }
+        .dp-3 { width: 7px; height: 7px; bottom: -10%; right: -3%; animation-delay: 0.2s; }
+        
+        @keyframes float-particle {
+            0%, 100% { transform: translateY(0) scale(1); opacity: 0.4; }
+            50% { transform: translateY(-6px) scale(0.9); opacity: 0.9; }
+        }
+
+        /* 2단계: 소행성 (Friendly Warm Brown - 울퉁불퉁 입체 바위 구조) */
+        .p-2 { 
+            background: linear-gradient(135deg, #ccb099 0%, #6e5441 100%);
+            border-radius: 46% 54% 44% 56% / 54% 42% 58% 46%; /* 확연하게 찌그러지고 비정형적인 락 모양 */
+            box-shadow: inset -5px -5px 12px rgba(0,0,0,0.45), 
+                        inset 3px 3px 6px rgba(255,255,255,0.15),
+                        0 5px 14px rgba(0,0,0,0.35);
+            position: relative;
+        }
+        .rock-bump {
+            position: absolute;
+            background: inherit;
+            border-radius: 40% 60% 48% 52%;
+            box-shadow: inset -2px -2px 5px rgba(0,0,0,0.55), inset 1px 1px 2px rgba(255,255,255,0.1);
+        }
+        .rb-1 {
+            width: 32%;
+            height: 32%;
+            top: 4%;
+            right: -8%;
+            transform: rotate(25deg);
+        }
+        .rb-2 {
+            width: 28%;
+            height: 28%;
+            bottom: -8%;
+            left: 10%;
+            transform: rotate(-18deg);
+        }
+        .rb-3 {
+            width: 24%;
+            height: 24%;
+            top: 36%;
+            left: -10%;
+            transform: rotate(40deg);
+        }
+        .p-2-crater-1 {
+            position: absolute;
+            width: 22%;
+            height: 22%;
+            background: rgba(0, 0, 0, 0.22);
+            border-radius: 50%;
+            top: 22%;
+            left: 20%;
+            box-shadow: inset 2px 2px 4px rgba(0,0,0,0.55), 0.5px 0.5px 1px rgba(255,255,255,0.15);
+        }
+        .p-2-crater-2 {
+            position: absolute;
+            width: 16%;
+            height: 16%;
+            background: rgba(0, 0, 0, 0.22);
+            border-radius: 50%;
+            bottom: 22%;
+            right: 25%;
+            box-shadow: inset 2px 2px 4px rgba(0,0,0,0.55), 0.5px 0.5px 1px rgba(255,255,255,0.15);
+        }
+        .p-2-crater-3 {
+            position: absolute;
+            width: 13%;
+            height: 13%;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 50%;
+            top: 50%;
+            right: 18%;
+            box-shadow: inset 1.5px 1.5px 3px rgba(0,0,0,0.55), 0.5px 0.5px 1px rgba(255,255,255,0.15);
+        }
+        /* 3단계: 수성 (Mercury) - 땀 흘리는 행성 */
+        .p-3 { background: linear-gradient(135deg, #ff8a5c 0%, #d84b16 100%); }
+        .sweat-drop {
+            position: absolute;
+            width: 10px;
+            height: 14px;
+            background: #5dade2;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            top: 25%;
+            right: 15%;
+            animation: drip 1.5s infinite linear;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        @keyframes drip {
+            0% { transform: translateY(-3px) scale(0.6); opacity: 0; }
+            30% { opacity: 1; }
+            80% { transform: translateY(12px) scale(0.9); opacity: 0.8; }
+            100% { transform: translateY(15px) scale(0.4); opacity: 0; }
+        }
+
+        /* 4단계: 금성 (Venus) - 가스 구름 */
+        .p-4 { background: linear-gradient(135deg, #ffe259 0%, #ffa751 100%); }
+        .venus-cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.35);
+            border-radius: 10px;
+            filter: blur(1.5px);
+            animation: drift 4s infinite ease-in-out;
+        }
+        .vc-1 { width: 45%; height: 12%; top: 22%; left: -5%; }
+        .vc-2 { width: 50%; height: 14%; bottom: 25%; right: -8%; }
+        @keyframes drift {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(4px); }
+        }
+
+        /* 5단계: 지구 (Earth) - 대륙 & 미니 달 공전 */
+        .p-5 { 
+            background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%); 
+            overflow: hidden; /* 대륙이 둥근 지구 밖으로 안 나가게 */
+        }
+        .land {
+            position: absolute;
+            background: #2ecc71;
+            border-radius: 40%;
+            box-shadow: inset -1px -2px 3px rgba(0,0,0,0.15);
+        }
+        .l-1 { width: 45%; height: 35%; top: 12%; left: 8%; border-radius: 50% 60% 40% 50%; }
+        .l-2 { width: 38%; height: 40%; bottom: 10%; right: 10%; border-radius: 40% 50% 65% 35%; }
+        
+        /* 지구 궤도를 도는 아기 달 (클리핑 없이 오버플로우되도록 지구 부모 컨테이너 외부에 배치) */
+        .moon-orbit {
+            position: absolute;
+            width: 120%;
+            height: 120%;
+            top: -10%;
+            left: -10%;
+            pointer-events: none;
+            z-index: 12;
+            animation: spin 5s linear infinite;
+        }
+        .mini-moon {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background: linear-gradient(135deg, #eef2f3, #8e9eab);
+            border-radius: 50%;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* 🔴 화성 2중 위성 궤도 (Phobos & Deimos) */
+        .mars-orbit-1 {
+            position: absolute;
+            width: 120%;
+            height: 120%;
+            top: -10%;
+            left: -10%;
+            pointer-events: none;
+            z-index: 12;
+            animation: spin 4s linear infinite;
+        }
+        .mini-phobos {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: linear-gradient(135deg, #b5838d, #6d5959);
+            border-radius: 42% 50% 46% 45%;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        .mars-orbit-2 {
+            position: absolute;
+            width: 140%;
+            height: 140%;
+            top: -20%;
+            left: -20%;
+            pointer-events: none;
+            z-index: 11;
+            animation: spin 7.5s linear reverse infinite;
+        }
+        .mini-deimos {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: linear-gradient(135deg, #e5e5e5, #b0b0b0);
+            border-radius: 50%;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        /* 🪐 목성 4대 갈릴레이 위성 2중 궤도 (Io, Europa, Ganymede, Callisto) */
+        .jupiter-orbit-1 {
+            position: absolute;
+            width: 122%;
+            height: 122%;
+            top: -11%;
+            left: -11%;
+            pointer-events: none;
+            z-index: 12;
+            animation: spin 6s linear infinite;
+        }
+        .mini-io {
+            position: absolute;
+            width: 7.5px;
+            height: 7.5px;
+            background: linear-gradient(135deg, #f4d03f, #d4ac0d);
+            border-radius: 50%;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        .mini-europa {
+            position: absolute;
+            width: 6.5px;
+            height: 6.5px;
+            background: linear-gradient(135deg, #ffffff, #aed6f1);
+            border-radius: 50%;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        .jupiter-orbit-2 {
+            position: absolute;
+            width: 142%;
+            height: 142%;
+            top: -21%;
+            left: -21%;
+            pointer-events: none;
+            z-index: 11;
+            animation: spin 9.5s linear reverse infinite;
+        }
+        .mini-ganymede {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: linear-gradient(135deg, #d5dbdb, #95a5a6);
+            border-radius: 50%;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        .mini-callisto {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: linear-gradient(135deg, #5d6d7e, #2e4053);
+            border-radius: 50%;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        /* 🪐 토성 위성 궤도 (Titan) */
+        .saturn-orbit {
+            position: absolute;
+            width: 146%;
+            height: 146%;
+            top: -23%;
+            left: -23%;
+            pointer-events: none;
+            z-index: 13;
+            animation: spin 8.5s linear infinite;
+        }
+        .mini-titan {
+            position: absolute;
+            width: 11px;
+            height: 11px;
+            background: linear-gradient(135deg, #e67e22, #d35400);
+            border-radius: 50%;
+            top: 10%;
+            left: 10%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 0 5px rgba(230,126,34,0.4);
+        }
+
+        /* 🔵 해왕성 역행 위성 궤도 (Triton - 역회전) */
+        .neptune-orbit {
+            position: absolute;
+            width: 126%;
+            height: 126%;
+            top: -13%;
+            left: -13%;
+            pointer-events: none;
+            z-index: 12;
+            animation: spin 6.5s linear reverse infinite;
+        }
+        .mini-triton {
+            position: absolute;
+            width: 9px;
+            height: 9px;
+            background: linear-gradient(135deg, #f5eef8, #d5dbdb);
+            border-radius: 50%;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        /* 6단계: 화성 (Mars) - 뿔난 우주 먼지 벨트 */
+        .p-6 { background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); }
+        .mars-crater {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.12);
+            border-radius: 50%;
+            box-shadow: inset 1px 1px 2px rgba(0,0,0,0.25);
+        }
+        .mc-1 { width: 15%; height: 15%; top: 18%; right: 28%; }
+        .mc-2 { width: 22%; height: 22%; bottom: 18%; left: 22%; }
+
+        /* 7단계: 목성 (Jupiter) - 줄무늬 */
+        .p-7 { 
+            background: linear-gradient(180deg, #f3e5ab 0%, #e5c158 25%, #c87d32 45%, #e5c158 70%, #f3e5ab 100%); 
+            overflow: hidden;
+        }
+        .jupiter-stripe {
+            position: absolute;
+            width: 100%;
+            height: 8%;
+            background: rgba(139, 69, 19, 0.25);
+        }
+        .js-1 { top: 22%; }
+        .js-2 { top: 58%; height: 12%; }
+        .great-red-spot {
+            position: absolute;
+            width: 24%;
+            height: 14%;
+            background: #c0392b;
+            border-radius: 50%;
+            bottom: 22%;
+            right: 20%;
+            box-shadow: inset -1px -2px 3px rgba(0,0,0,0.4);
+        }
+
+        /* 8단계: 토성 (Saturn) - 아름다운 비스듬한 고리 */
+        .p-8-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .p-8 { background: linear-gradient(135deg, #f7dc6f 0%, #d4ac0d 100%); }
+        .saturn-ring {
+            position: absolute;
+            width: 130%;
+            height: 26%;
+            border: 6.5px solid rgba(220, 180, 80, 0.85);
+            border-radius: 50%;
+            top: 37%;
+            left: -15%;
+            transform: rotate(-14deg);
+            z-index: 5;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+            pointer-events: none;
+        }
+        .saturn-ring-front {
+            position: absolute;
+            width: 130%;
+            height: 26%;
+            border: 6.5px solid rgba(220, 180, 80, 0.85);
+            border-bottom: none;
+            border-left: none;
+            border-radius: 50%;
+            top: 37%;
+            left: -15%;
+            transform: rotate(-14deg);
+            z-index: 12; /* 행성 위로 올라오도록 설정 */
+            pointer-events: none;
+        }
+
+        /* 9단계: 해왕성 (Neptune) - 깊은 바다와 떠오르는 Zzz... */
+        .p-9 { 
+            background: linear-gradient(135deg, #2471a3 0%, #1b4f72 100%); 
+            overflow: hidden;
+        }
+        .neptune-wind {
+            position: absolute;
+            height: 4%;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+        .nw-1 { width: 60%; top: 25%; left: 8%; }
+        .nw-2 { width: 50%; bottom: 30%; right: 10%; }
+        
+        .sleep-zzz {
+            position: absolute;
+            color: #aeb6bf;
+            font-size: 0.85rem;
+            font-weight: 700;
+            top: -15px;
+            right: 0px;
+            animation: float-zzz 2.5s infinite linear;
+            z-index: 15;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        @keyframes float-zzz {
+            0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+            20% { opacity: 1; }
+            80% { transform: translate(10px, -20px) scale(1.1); opacity: 0.8; }
+            100% { transform: translate(15px, -28px) scale(0.6); opacity: 0; }
+        }
+
+        /* 10단계: 태양 (Sun) - 불꽃 회전 및 맥박 진동 */
+        .p-10-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            animation: pulse-glow 2s infinite ease-in-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .p-10 { 
+            background: radial-gradient(circle, #fff3b0 0%, #ff8a00 60%, #e52d27 100%); 
+            box-shadow: 0 0 18px #ff8a00, inset 0 -4px 8px rgba(0,0,0,0.4);
+            z-index: 10;
+        }
+        .sun-flames {
+            position: absolute;
+            width: 110%;
+            height: 110%;
+            top: -5%;
+            left: -5%;
+            z-index: 1;
+            animation: spin 18s linear infinite;
+        }
+        .flame {
+            position: absolute;
+            background: rgba(255, 69, 0, 0.4);
+            border-radius: 50%;
+            filter: blur(1.5px);
+        }
+        .f-1 { width: 40%; height: 40%; top: -6%; left: 30%; }
+        .f-2 { width: 45%; height: 45%; bottom: -5%; left: 10%; }
+        .f-3 { width: 40%; height: 40%; right: -5%; top: 25%; }
+
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 4px #ff5722); }
+            50% { transform: scale(1.05); filter: drop-shadow(0 0 14px #ff9800); }
+        }
+
+        /* 11단계: 블랙홀 (Black Hole) - 강착원반 회전 */
+        .p-11-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .p-11 { 
+            background: #04020a;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.5), inset 0 0 12px rgba(255, 255, 255, 0.2);
+            z-index: 10;
+        }
+        .accretion-disk {
+            position: absolute;
+            width: 154%;
+            height: 154%;
+            top: -27%;
+            left: -27%;
+            background: conic-gradient(from 0deg, #9b59b6, #e74c3c, #1abc9c, #9b59b6);
+            border-radius: 50%;
+            z-index: 1;
+            animation: spin 2.8s linear infinite;
+            filter: blur(2px);
+            opacity: 0.85;
+            box-shadow: 0 0 25px rgba(155, 89, 182, 0.7);
+        }
+        /* 우주선 파티클 흡수 효과 데코 */
+        .vacuum-particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #fff;
+            border-radius: 50%;
+            filter: blur(0.5px);
+            animation: suck-in 2s infinite linear;
+        }
+        .vp-1 { top: -10%; left: 30%; animation-delay: 0s; }
+        .vp-2 { bottom: -8%; right: 20%; animation-delay: 0.7s; }
+        .vp-3 { top: 50%; right: -12%; animation-delay: 1.3s; }
+
+        @keyframes suck-in {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.8; }
+            100% { transform: translate(calc(-50% + 20px), calc(-50% + 20px)) scale(0.1); opacity: 0; }
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ---------------------------------------------------- */
+        /* 👶 귀엽고 생동감 넘치는 표정 드로잉 시스템 (CSS Face) */
+        
+        .face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 15; /* 눈코입이 데코보다 항상 위에 오도록 */
+            pointer-events: none;
+        }
+
+        .eyes-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 2px;
+        }
+
+        .eye {
+            background: #1c1a27;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        /* 기본 동그란 눈 크기 */
+        .eye-normal {
+            width: 6.2px;
+            height: 6.2px;
+        }
+
+        /* 눈동자 속 하이라이트 */
+        .eye-normal::after {
+            content: '';
+            position: absolute;
+            width: 2.2px;
+            height: 2.2px;
+            background: #fff;
+            border-radius: 50%;
+            top: 1.2px;
+            left: 1.2px;
+        }
+
+        /* 윙크하는 눈 (_ 모양) */
+        .eye-wink {
+            width: 8px;
+            height: 2.5px;
+            background: #1c1a27;
+            border-radius: 2px;
+            margin-top: 2px;
+        }
+
+        /* 웃는 눈 (^ 모양) */
+        .eye-happy {
+            width: 7.5px;
+            height: 5px;
+            border: 2px solid #1c1a27;
+            border-bottom: none;
+            border-radius: 5px 5px 0 0;
+            background: transparent;
+        }
+
+        /* 감고 자는 눈 (일자 - 모양) */
+        .eye-sleep {
+            width: 6.5px;
+            height: 1.8px;
+            background: #1c1a27;
+            border-radius: 1px;
+            margin-top: 2px;
+        }
+
+        /* 걱정스러운 눈썹 (\ / 또는 / \) */
+        .eyebrows {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            height: 4px;
+            margin-top: -5px;
+            margin-bottom: 2px;
+        }
+
+        .eyebrow {
+            width: 6.5px;
+            height: 1.8px;
+            background: #1c1a27;
+            border-radius: 1px;
+        }
+        .eb-sad-l { transform: rotate(18deg); }
+        .eb-sad-r { transform: rotate(-18deg); }
+        .eb-angry-l { transform: rotate(-25deg); }
+        .eb-angry-r { transform: rotate(25deg); }
+
+        /* 볼터치 (Blush) */
+        .blushes {
+            display: flex;
+            justify-content: space-between;
+            width: 66%;
+            position: absolute;
+            top: 50%;
+        }
+
+        .blush {
+            width: 7.5px;
+            height: 4px;
+            background: rgba(255, 90, 95, 0.45);
+            border-radius: 50%;
+            filter: blur(0.5px);
+        }
+        
+        .blush-gold {
+            background: rgba(255, 235, 59, 0.7);
+        }
+
+        /* 입 (Mouth) */
+        .mouth {
+            position: relative;
+            background: transparent;
+        }
+
+        /* 기본 방긋 미소 (U자형 라인) */
+        .mouth-smile {
+            width: 8.5px;
+            height: 4.2px;
+            border: 1.8px solid #1c1a27;
+            border-top: none;
+            border-radius: 0 0 5px 5px;
+        }
+
+        /* 큰 웃음 (반원 벌린 형태) */
+        .mouth-open {
+            width: 10px;
+            height: 7px;
+            background: #1c1a27;
+            border-radius: 0 0 8px 8px;
+            overflow: hidden;
+        }
+        
+        /* 입 속 혀 귀엽게 */
+        .mouth-open::after {
+            content: '';
+            position: absolute;
+            width: 7px;
+            height: 3.5px;
+            background: #ff7675;
+            border-radius: 50%;
+            bottom: -1px;
+            left: 1.5px;
+        }
+
+        /* 작게 벌린 입 (둥근 o 모양) */
+        .mouth-dot {
+            width: 4px;
+            height: 4px;
+            background: #1c1a27;
+            border-radius: 50%;
+        }
+
+        /* 삐친 슬픈 입 (뒤집힌 U자형) */
+        .mouth-sad {
+            width: 8.5px;
+            height: 4.2px;
+            border: 1.8px solid #1c1a27;
+            border-bottom: none;
+            border-radius: 5px 5px 0 0;
+            margin-top: 1.5px;
+        }
+
+        /* 메롱 입 (:P) */
+        .mouth-tongue {
+            width: 7px;
+            height: 2.5px;
+            border-bottom: 1.8px solid #1c1a27;
+            position: relative;
+        }
+        .mouth-tongue::after {
+            content: '';
+            position: absolute;
+            width: 4.5px;
+            height: 5px;
+            background: #ff7675;
+            border-radius: 0 0 2.5px 2.5px;
+            left: 1.2px;
+            bottom: -5px;
+            border: 1.3px solid #1c1a27;
+            border-top: none;
+        }
+
+        /* ---------------------------------------------------- */
+        /* 🏆 오버레이 축하/실패 모달창 (Glassmorphism Modal) */
+        
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(7, 4, 25, 0.85);
+            border-radius: 28px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            text-align: center;
+            backdrop-filter: blur(12px);
+            animation: fade-in 0.3s forwards;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes fade-in {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        .modal-card {
+            transform: scale(0.85);
+            animation: bounce-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        @keyframes bounce-in {
+            100% { transform: scale(1); }
+        }
+
+        .modal-icon {
+            width: 110px;
+            height: 110px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .modal-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 8px;
+            text-shadow: 0 4px 15px rgba(255,255,255,0.2);
+        }
+        
+        .win-title {
+            background: linear-gradient(45deg, #f39c12, #f1c40f, #9b59b6, #e74c3c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: none;
+        }
+
+        .modal-desc {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 25px;
+            padding: 0 10px;
+        }
+
+        /* 모달 리플레이 큰 버튼 */
+        .btn-large {
+            background: linear-gradient(135deg, #00c6ff, #0072ff);
+            color: #ffffff;
+            border: none;
+            font-size: 1.1rem;
+            font-weight: 700;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0, 114, 255, 0.4);
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            outline: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-large:hover {
+            transform: scale(1.06);
+            box-shadow: 0 7px 25px rgba(0, 114, 255, 0.6);
+        }
+
+        .btn-large:active {
+            transform: scale(0.96);
+        }
+
+        .btn-large-win {
+            background: linear-gradient(135deg, #ffe259, #ffa751);
+            color: #3e2707;
+            box-shadow: 0 5px 20px rgba(255, 167, 81, 0.5);
+        }
+        .btn-large-win:hover {
+            box-shadow: 0 7px 25px rgba(255, 167, 81, 0.7);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 10px 22px;
+            border-radius: 20px;
+            color: #fff;
+            margin-top: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.15);
+        }
+
+        /* 📱 모바일 가로모드 및 하단 여백 가드 */
+        @media (max-height: 700px) {
+            .game-title { font-size: 1.5rem; }
+            .score-box { padding: 4px 10px; }
+            .evolution-container { padding: 8px 10px; margin: 2px 0; }
+            .evolution-node { width: 32px; height: 32px; font-size: 0.95rem; }
+            .board-wrapper { margin-top: 5px; margin-bottom: 5px; }
+            .tile { padding: 4px; }
+            .cell { border-radius: 12px; }
+            .planet { box-shadow: inset 0 -3px 6px rgba(0,0,0,0.35), 0 3px 8px rgba(0,0,0,0.3); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 🛡️ 우주선 자가 진단 및 오류 방지 모듈 (Global Error Handling UI) -->
+    <script>
+        window.onerror = function(message, source, lineno, colno, error) {
+            const root = document.getElementById('root');
+            if (root) {
+                root.innerHTML = `
+                    <div style="
+                        display: flex; 
+                        flex-direction: column; 
+                        align-items: center; 
+                        justify-content: center; 
+                        text-align: center; 
+                        color: white; 
+                        font-family: 'Fredoka', sans-serif; 
+                        padding: 30px; 
+                        height: 100vh;
+                        background: linear-gradient(135deg, #09061a 0%, #0d0927 40%, #170d3d 100%);
+                        z-index: 9999;
+                        position: relative;
+                    ">
+                        <div style="font-size: 4.5rem; margin-bottom: 15px;">☄️</div>
+                        <h2 style="color: #ffda79; margin-bottom: 10px; font-weight: 700; font-size: 1.8rem;">우주선 자가 진단 감지!</h2>
+                        <p style="color: #b0a9df; max-width: 340px; line-height: 1.6; font-size: 0.95rem; margin-bottom: 25px;">
+                            인터넷 연결(라이브러리 다운로드)이 불안정하거나 브라우저 보안 정책에 따라 파일이 제한되었을 수 있습니다.
+                        </p>
+                        <div style="
+                            background: rgba(255,255,255,0.06); 
+                            border: 1px solid rgba(255,255,255,0.12); 
+                            padding: 18px; 
+                            border-radius: 16px; 
+                            font-family: monospace; 
+                            font-size: 0.8rem; 
+                            color: #ff7675; 
+                            max-width: 90%; 
+                            word-break: break-all;
+                            text-align: left;
+                            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+                        ">
+                            <strong>[진단 보고서]</strong><br/>
+                            ${message}<br/>
+                            <span style="color: #b0a9df; font-size: 0.7rem;">위치: ${source}:${lineno}:${colno}</span>
+                        </div>
+                        <button onclick="window.location.reload(true)" style="
+                            margin-top: 25px;
+                            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+                            color: white;
+                            border: none;
+                            font-weight: 700;
+                            font-size: 1rem;
+                            padding: 12px 28px;
+                            border-radius: 25px;
+                            cursor: pointer;
+                            box-shadow: 0 4px 15px rgba(255, 65, 108, 0.4);
+                            transition: transform 0.2s;
+                        ">다시 리부팅하기 🚀</button>
+                    </div>
+                `;
+            }
+            return false;
+        };
+    </script>
+
+    <!-- 별이 가득한 배경 레이어 -->
+    <div class="space-bg" id="stars-bg"></div>
+
+    <!-- 리액트 구동용 루트 -->
+    <div id="root"></div>
+
+    <!-- CDN 라이브러리들 (안정적인 cdnjs로 전격 업그레이드) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js" crossorigin></script>
+
+    <!-- 🚀 리액트 바벨 스크립트 작성 -->
+    <script type="text/babel">
+        const { useState, useEffect, useRef, memo } = React;
+
+        // 🛡️ 로컬 스토리지 안전 가드 오작동 보안 모듈
+        const safeLocalStorage = {
+            getItem(key, fallback = null) {
+                try {
+                    const val = localStorage.getItem(key);
+                    return val !== null ? val : fallback;
+                } catch (e) {
+                    console.warn("localStorage access is restricted/blocked:", e);
+                    return fallback;
+                }
+            },
+            setItem(key, value) {
+                try {
+                    localStorage.setItem(key, value);
+                } catch (e) {
+                    console.warn("localStorage save is restricted/blocked:", e);
+                }
+            },
+            removeItem(key) {
+                try {
+                    localStorage.removeItem(key);
+                } catch (e) {
+                    console.warn("localStorage delete is restricted/blocked:", e);
+                }
+            }
+        };
+
+        // 🔊 Web Audio API 무설치 신시사이저 사운드 엔진 (볼륨 및 반응성 업그레이드)
+        const SoundEngine = {
+            ctx: null,
+            muted: false,
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+
+            setMuted(isMuted) {
+                this.muted = isMuted;
+                if (!isMuted) this.init();
+            },
+
+            // 슉! 바람 가르는 슬라이드 이동 효과음 (음량 부스팅)
+            playWhoosh() {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.exponentialRampToValueAtTime(320, now + 0.1);
+
+                    gain.gain.setValueAtTime(0.32, now); // 음량 증가 (기존 0.08)
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } catch (e) {
+                    console.log("Whoosh sound failed", e);
+                }
+            },
+
+            // 뾰롱! 청량하게 통통 튀며 터지는 병합 효과음 (음량 부스팅)
+            playPop(value) {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.type = 'sine';
+                    const baseFreq = 260 + (value * 45);
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(baseFreq * 2.2, now + 0.14);
+
+                    gain.gain.setValueAtTime(0.50, now); // 음량 증가 (기존 0.18)
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+                    osc.start(now);
+                    osc.stop(now + 0.14);
+                } catch (e) {
+                    console.log("Pop sound failed", e);
+                }
+            },
+
+            // 짜잔! 블랙홀(11단계) 탄생 축하 멜로디 팡파르 (음량 부스팅)
+            playWin() {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const notes = [392.00, 523.25, 659.25, 783.99, 1046.50]; // G5, C6, E6, G6, C7
+                    
+                    notes.forEach((freq, index) => {
+                        const playTime = now + (index * 0.11);
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, playTime);
+
+                        gain.gain.setValueAtTime(0.40, playTime); // 음량 증가 (기존 0.12)
+                        gain.gain.exponentialRampToValueAtTime(0.001, playTime + 0.25);
+
+                        osc.start(playTime);
+                        osc.stop(playTime + 0.25);
+                    });
+                } catch (e) {
+                    console.log("Win fanfare sound failed", e);
+                }
+            }
+        };
+
+        // 🌌 1~11단계 천체 정보 데이터
+        const CELESTIALS = {
+            1: { name: '우주먼지', icon: '☁️', label: 'Dust' },
+            2: { name: '소행성', icon: '🪨', label: 'Asteroid' },
+            3: { name: '수성', icon: '☄️', label: 'Mercury' },
+            4: { name: '금성', icon: '🌙', label: 'Venus' },
+            5: { name: '지구', icon: '🌍', label: 'Earth' },
+            6: { name: '화성', icon: '🔴', label: 'Mars' },
+            7: { name: '목성', icon: '🪐', label: 'Jupiter' },
+            8: { name: '토성', icon: '🪐', label: 'Saturn' },
+            9: { name: '해왕성', icon: '🔵', label: 'Neptune' },
+            10: { name: '태양', icon: '☀️', label: 'Sun' },
+            11: { name: '블랙홀', icon: '🕳️', label: 'Black Hole' }
+        };
+
+        // 👶 눈코입 표정 컴포넌트 (HTML + CSS 드로잉)
+        const PlanetFace = memo(({ value }) => {
+            // 행성 고유 성격에 맞춰 눈썹, 눈, 볼터치, 입 스타일 렌더링
+            const renderFace = () => {
+                switch(value) {
+                    case 1: // 우주먼지: 무해한 아기 미소
+                        return (
+                            <div className="face">
+                                <div className="eyes-row">
+                                    <div className="eye eye-normal" />
+                                    <div className="eye eye-normal" />
+                                </div>
+                                <div className="blushes">
+                                    <div className="blush" />
+                                    <div className="blush" />
+                                </div>
+                                <div className="mouth mouth-smile" />
+                            </div>
+                        );
+                    case 2: // 소행성: 옆을 흘끗 보며 동그래진 입 (귀여운 갈색 돌멩이 캐릭터)
+                        return (
+                            <div className="face">
+                                <div className="eyes-row" style={{ transform: 'translateX(3px)' }}>
+                                    <div className="eye eye-normal" />
+                                    <div className="eye eye-normal" />
+                                </div>
+                                <div className="blushes" style={{ transform: 'translateX(2px)' }}>
+                                    <div className="blush" />
+                                    <div className="blush" />
+                                </div>
+                                <div className="mouth mouth-dot" style={{ marginTop: '2px', transform: 'translateX(3px)' }} />
+                            </div>
+                        );
+                    case 3: // 수성: 우는 듯 걱정스러운 슬픈 눈과 눈썹 (물방울 땀 흐름)
+                        return (
+                            <div className="face">
+                                <div className="eyebrows">
+                                    <div className="eyebrow eb-sad-l" />
+                                    <div className="eyebrow eb-sad-r" />
+                                </div>
+                                <div className="eyes-row" style={{ marginTop: '-4px' }}>
+                                    <div className="eye eye-sleep" />
+                                    <div className="eye eye-sleep" />
+                                </div>
+                                <div className="mouth mouth-sad" />
+                            </div>
+                        );
+                    case 4: // 금성: 상큼한 윙크와 발그레한 오렌지 볼
+                        return (
+                            <div className="face">
+                                <div className="eyes-row">
+                                    <div className="eye eye-wink" />
+                                    <div className="eye eye-normal" />
+                                </div>
+                                <div className="blushes">
+                                    <div className="blush" />
+                                    <div className="blush" />
+                                </div>
+                                <div className="mouth mouth-smile" style={{ marginTop: '2px' }} />
+                            </div>
+                        );
+                    case 5: // 지구: 세상을 다 가진 해맑은 웃음 (^ ^ 눈 + 혓바닥 입)
+                        return (
+                            <div className="face">
+                                <div className="eyes-row">
+                                    <div className="eye eye-happy" />
+                                    <div className="eye eye-happy" />
+                                </div>
+                                <div className="blushes">
+                                    <div className="blush" />
+                                    <div className="blush" />
+                                </div>
+                                <div className="mouth mouth-open" style={{ marginTop: '2px' }} />
+                            </div>
+                        );
+                    case 6: // 화성: 귀엽게 삐친 화난 눈썹 (V자 + 삐진 입)
+                        return (
+                            <div className="face">
+                                <div className="eyebrows">
+                                    <div className="eyebrow eb-angry-l" />
+                                    <div className="eyebrow eb-angry-r" />
+                                </div>
+                                <div className="eyes-row" style={{ marginTop: '-4px' }}>
+                                    <div className="eye eye-normal" />
+                                    <div className="eye eye-normal" />
+                                </div>
+                                <div className="mouth mouth-sad" />
+                            </div>
+                        );
+                    case 7: // 목성: 듬직하고 인자한 웃음 (초롱초롱 왕눈동자 + 넉살 미소)
+                        return (
+                            <div className="face">
+                                <div className="eyes-row">
+                                    <div className="eye eye-normal" style={{ width: '10px', height: '10px' }} />
+                                    <div className="eye eye-normal" style={{ width: '10px', height: '10px' }} />
+                                </div>
+                                <div className="blushes">
+                                    <div className="blush" />
+                                    <div className="blush" />
+                                </div>
+                                <div className="mouth mouth-smile" style={{ width: '12px', borderBottomWidth: '2.5px' }} />
+                            </div>
+                        );
+                    case 8: // 토성: 깊은 잠을 자는 눈감은 힐링 페이스 (u u 눈 + 살포시 웃는 입)
+                        return (
+                            <div className="face" style={{ transform: 'rotate(14deg)' }}> {/* 고리에 맞춰 눈 수평 보정 */}
+                                <div className="eyes-row">
+                                    <div className="eye eye-sleep" />
+                                    <div className="eye eye-sleep" />
+                                </div>
+                                <div className="blushes">
+                                    <div className="blush blush-gold" />
+                                    <div className="blush blush-gold" />
+                                </div>
+                                <div className="mouth mouth-smile" />
+                            </div>
+                        );
+                    case 9: // 해왕성: 새근새근 닫힌 눈 (- - 눈 + 동그랗게 벌린 입)
+                        return (
+                            <div className="face">
+                                <div className="eyes-row">
+                                    <div className="eye eye-sleep" />
+                                    <div className="eye eye-sleep" />
+                                </div>
+                                <div className="mouth mouth-dot" style={{ marginTop: '3px' }} />
+                            </div>
+                        );
+                    case 10: // 태양: 온 세상을 비추는 완전 행복 표정 (^ ^ 눈 + 혓바닥 함박웃음)
+                        return (
+                            <div className="face">
+                                <div className="eyes-row">
+                                    <div className="eye eye-happy" style={{ borderColor: '#3c1d00' }} />
+                                    <div className="eye eye-happy" style={{ borderColor: '#3c1d00' }} />
+                                </div>
+                                <div className="blushes">
+                                    <div className="blush" style={{ background: 'rgba(255, 235, 59, 0.8)' }} />
+                                    <div className="blush" style={{ background: 'rgba(255, 235, 59, 0.8)' }} />
+                                </div>
+                                <div className="mouth mouth-open" style={{ marginTop: '3px' }} />
+                            </div>
+                        );
+                    case 11: // 블랙홀: 메롱하며 장난치는 악동 눈동자 (윙크 + 혓바닥 메롱)
+                        return (
+                            <div className="face">
+                                <div className="eyes-row">
+                                    <div className="eye eye-wink" style={{ background: '#fff' }} />
+                                    <div className="eye eye-normal" style={{ background: '#fff' }} />
+                                </div>
+                                <div className="blushes">
+                                    <div className="blush" style={{ background: 'rgba(155, 89, 182, 0.8)' }} />
+                                    <div className="blush" style={{ background: 'rgba(155, 89, 182, 0.8)' }} />
+                                </div>
+                                <div className="mouth mouth-tongue" style={{ marginTop: '2px' }} />
+                            </div>
+                        );
+                    default:
+                        return null;
+                }
+            };
+
+            return renderFace();
+        });
+
+        // 🎨 하나의 타일 렌더러 컴포넌트 (의식적 인지 크기 차이 비율 적용)
+        const PlanetTile = memo(({ tile, rows = 5, cols = 4 }) => {
+            const { value, row, col, isNew, isMerged, id } = tile;
+            
+            // 2048 절대좌표 포지션 변환
+            const transformStyle = {
+                transform: `translate(${col * 100}%, ${row * 100}%)`,
+                width: `${100 / cols}%`,
+                height: `${100 / rows}%`
+            };
+
+            // 각 단계별 가시적인 크기 차이 극대화 반영 (Lvl 1 먼지 0.58 ~ Lvl 11 블랙홀 1.22)
+            const getScaleValue = (val) => {
+                switch(val) {
+                    case 1: return 0.58; // 우주먼지 (매우 작음)
+                    case 2: return 0.65; // 소행성 (작음)
+                    case 3: return 0.72; // 수성
+                    case 4: return 0.79; // 금성
+                    case 5: return 0.86; // 지구
+                    case 6: return 0.92; // 화성
+                    case 7: return 0.98; // 목성
+                    case 8: return 1.05; // 토성
+                    case 9: return 1.10; // 해왕성
+                    case 10: return 1.16; // 태양
+                    case 11: return 1.22; // 블랙홀 (매우 거대함)
+                    default: return 0.85;
+                }
+            };
+            const scaleValue = getScaleValue(value);
+            const planetStyle = {
+                transform: `scale(${scaleValue})`,
+            };
+
+            // 각 행성 내부의 유니크 데코 엘리먼트 렌더링
+            const renderPlanetInner = () => {
+                switch(value) {
+                    case 2: // 소행성 구덩이 및 울퉁불퉁한 바위 돌기 (어두운 소행성 캐릭터화)
+                        return (
+                            <div className="planet p-2" style={planetStyle}>
+                                <div className="rock-bump rb-1" />
+                                <div className="rock-bump rb-2" />
+                                <div className="rock-bump rb-3" />
+                                <div className="p-2-crater-1" />
+                                <div className="p-2-crater-2" />
+                                <div className="p-2-crater-3" />
+                                <PlanetFace value={value} />
+                            </div>
+                        );
+                    case 3: // 수성 흐르는 땀방울
+                        return (
+                            <div className="planet p-3" style={planetStyle}>
+                                <div className="sweat-drop" />
+                                <PlanetFace value={value} />
+                            </div>
+                        );
+                    case 4: // 금성 가스 구름 장식
+                        return (
+                            <div className="planet p-4" style={planetStyle}>
+                                <div className="venus-cloud vc-1" />
+                                <div className="venus-cloud vc-2" />
+                                <PlanetFace value={value} />
+                            </div>
+                        );
+                    case 5: // 지구의 초록 대륙과 주변 꼬마 달 공전
+                        return (
+                            <div className="tile-container">
+                                <div className="planet p-5" style={planetStyle}>
+                                    <div className="land l-1" />
+                                    <div className="land l-2" />
+                                    <PlanetFace value={value} />
+                                </div>
+                                <div className="moon-orbit">
+                                    <div className="mini-moon" />
+                                </div>
+                            </div>
+                        );
+                    case 6: // 화성 크레이터 + 2개 위성 (Phobos, Deimos)
+                        return (
+                            <div className="tile-container">
+                                <div className="planet p-6" style={planetStyle}>
+                                    <div className="mars-crater mc-1" />
+                                    <div className="mars-crater mc-2" />
+                                    <PlanetFace value={value} />
+                                </div>
+                                <div className="mars-orbit-1">
+                                    <div className="mini-phobos" />
+                                </div>
+                                <div className="mars-orbit-2">
+                                    <div className="mini-deimos" />
+                                </div>
+                            </div>
+                        );
+                    case 7: // 목성 줄무늬와 대적점 + 4개 갈릴레이 위성
+                        return (
+                            <div className="tile-container">
+                                <div className="planet p-7" style={planetStyle}>
+                                    <div className="jupiter-stripe js-1" />
+                                    <div className="jupiter-stripe js-2" />
+                                    <div className="great-red-spot" />
+                                    <PlanetFace value={value} />
+                                </div>
+                                <div className="jupiter-orbit-1">
+                                    <div className="mini-io" />
+                                    <div className="mini-europa" />
+                                </div>
+                                <div className="jupiter-orbit-2">
+                                    <div className="mini-ganymede" />
+                                    <div className="mini-callisto" />
+                                </div>
+                            </div>
+                        );
+                    case 8: // 토성의 영롱한 사선 고리 + 위성 Titan
+                        return (
+                            <div className="tile-container">
+                                <div className="p-8-wrapper">
+                                    <div className="saturn-ring" />
+                                    <div className="planet p-8" style={planetStyle}>
+                                        <PlanetFace value={value} />
+                                    </div>
+                                    <div className="saturn-ring-front" />
+                                </div>
+                                <div className="saturn-orbit">
+                                    <div className="mini-titan" />
+                                </div>
+                            </div>
+                        );
+                    case 9: // 해왕성 잠풍구 및 Zzz... 효과 + 역행 위성 Triton
+                        return (
+                            <div className="tile-container">
+                                <div className="planet p-9" style={planetStyle}>
+                                    <div className="neptune-wind nw-1" />
+                                    <div className="neptune-wind nw-2" />
+                                    <div className="sleep-zzz">Z</div>
+                                    <PlanetFace value={value} />
+                                </div>
+                                <div className="neptune-orbit">
+                                    <div className="mini-triton" />
+                                </div>
+                            </div>
+                        );
+                    case 10: // 태양 일렁이는 오버랩 불꽃들과 회전
+                        return (
+                            <div className="p-10-wrapper">
+                                <div className="sun-flames">
+                                    <div className="flame f-1" />
+                                    <div className="flame f-2" />
+                                    <div className="flame f-3" />
+                                </div>
+                                <div className="planet p-10" style={planetStyle}>
+                                    <PlanetFace value={value} />
+                                </div>
+                            </div>
+                        );
+                    case 11: // 최종 블랙홀 강착원반 회전
+                        return (
+                            <div className="p-11-wrapper">
+                                <div className="accretion-disk" />
+                                <div className="vacuum-particle vp-1" />
+                                <div className="vacuum-particle vp-2" />
+                                <div className="vacuum-particle vp-3" />
+                                <div className="planet p-11" style={planetStyle}>
+                                    <PlanetFace value={value} />
+                                </div>
+                            </div>
+                        );
+                    case 1: // 우주먼지 (White Space Cloud - 푹신구름 및 미세먼지 입자)
+                        return (
+                            <div className="planet p-1" style={planetStyle}>
+                                <div className="dust-bubble db-1" />
+                                <div className="dust-bubble db-2" />
+                                <div className="dust-bubble db-3" />
+                                <div className="dust-bubble db-4" />
+                                <div className="dust-particle dp-1" />
+                                <div className="dust-particle dp-2" />
+                                <div className="dust-particle dp-3" />
+                                <PlanetFace value={value} />
+                            </div>
+                        );
+                    default: // 기본 fallback 스타일
+                        return (
+                            <div className={`planet p-${value}`} style={planetStyle}>
+                                <PlanetFace value={value} />
+                            </div>
+                        );
+                }
+            };
+
+            const tileClasses = `tile ${isNew ? 'tile-new' : ''} ${isMerged ? 'tile-merged' : ''}`;
+
+            return (
+                <div className={tileClasses} style={transformStyle}>
+                    {renderPlanetInner()}
+                </div>
+            );
+        });
+
+        // 🌟 상단 리스트 형태의 행성 진화 가이드 컴포넌트 (모든 캐릭터 선공개 해금 뷰 개편)
+        const EvolutionGuide = memo(({ maxLevelReached, activeGuideLevel, onGuideClick }) => {
+            return (
+                <div className="evolution-container">
+                    <div className="evolution-title-row" style={{ justifyContent: 'center' }}>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--accent-color)', fontWeight: '600', textAlign: 'center' }}>
+                            행성을 누르면 뾰롱 소리가 나요! 🎵 (합쳐서 블랙홀을 만들어요!)
+                        </span>
+                    </div>
+                    <div className="evolution-list">
+                        {Object.keys(CELESTIALS).map((lvlStr, index) => {
+                            const lvl = parseInt(lvlStr);
+                            const name = CELESTIALS[lvl].name;
+                            
+                            // 모든 행성 선공개 (isDiscovered와 무관히 그림), 락 걸린 것은 불투명도 및 흑백 처리
+                            const isDiscovered = lvl <= maxLevelReached;
+                            const isHighest = lvl === maxLevelReached;
+                            const isActive = activeGuideLevel === lvl;
+
+                            return (
+                                <React.Fragment key={lvl}>
+                                    <div 
+                                        className={`evolution-item ${isActive ? 'active' : ''}`}
+                                        onClick={() => onGuideClick(lvl)}
+                                    >
+                                        <div 
+                                            className={`evolution-node p-${lvl}`}
+                                            style={{ 
+                                                opacity: isDiscovered ? 1 : 0.45, // 잠긴 행성은 은은하게 반투명
+                                                filter: isDiscovered ? 'none' : 'grayscale(50%)', // 잠긴 행성 흑백 필터
+                                                transform: isActive ? 'scale(1.15)' : 'none',
+                                                boxShadow: isHighest ? '0 0 10px var(--accent-color)' : '0 4px 8px rgba(0,0,0,0.3)', // 해금된 최고 단계 하이라이트
+                                                borderColor: isHighest ? 'var(--accent-color)' : 'rgba(255, 255, 255, 0.2)'
+                                            }}
+                                        >
+                                            <PlanetFace value={lvl} />
+                                        </div>
+                                        <span className="evolution-name" style={{ opacity: isDiscovered ? 0.9 : 0.4, fontWeight: isHighest ? '700' : '600' }}>
+                                            {name}
+                                        </span>
+                                    </div>
+                                    {index < 10 && <span className="evolution-arrow">→</span>}
+                                </React.Fragment>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        });
+
+        // 🎮 메인 React App 컨포넌트
+        function App() {
+            const [tiles, setTiles] = useState([]);
+            const [score, setScore] = useState(0);
+            
+            // ⚙️ 3단계 난이도 상태관리 ('easy' | 'normal' | 'hard')
+            const [difficulty, setDifficulty] = useState(() => {
+                return safeLocalStorage.getItem('cosmic_difficulty', 'normal');
+            });
+
+            // 🏆 최고 기록의 명예의 전당 Top 10 관리용 상태
+            const [showLeaderboard, setShowLeaderboard] = useState(false);
+            const [leaderboard, setLeaderboard] = useState(() => {
+                try {
+                    const initialDiff = safeLocalStorage.getItem('cosmic_difficulty', 'normal');
+                    return JSON.parse(safeLocalStorage.getItem(`cosmic_leaderboard_${initialDiff}`)) || [];
+                } catch (e) {
+                    return [];
+                }
+            });
+
+            // 🏆 리더보드가 비어있을 시 최고점수도 함께 제로(0점)로 동기화 처리 (사용자 체감 개선)
+            const [bestScore, setBestScore] = useState(() => {
+                try {
+                    const initialDiff = safeLocalStorage.getItem('cosmic_difficulty', 'normal');
+                    const board = JSON.parse(safeLocalStorage.getItem(`cosmic_leaderboard_${initialDiff}`)) || [];
+                    if (board.length > 0) return board[0].score;
+                } catch (e) {}
+                return 0; // 명예의 전당이 비어있으면 최고기록도 0점으로 출력
+            });
+
+            const [maxLevel, setMaxLevel] = useState(() => {
+                return parseInt(safeLocalStorage.getItem('cosmic_max_level')) || 2; // 초기 기본 2단계 오픈
+            });
+            const [soundMuted, setSoundMuted] = useState(false);
+            const [playerNameInput, setPlayerNameInput] = useState('꼬마탐험가');
+            const [gameSessionId, setGameSessionId] = useState(() => Date.now() + Math.random());
+            const lastSavedSessionIdRef = useRef(null);
+            
+            // 난이도별 행 및 열 셋팅 (전체 난이도 5x4 일원화)
+            const rows = 5;
+            const cols = 4;
+
+            // 게임 진행 상태: 'playing', 'won', 'lost', 'sandbox'
+            const [gameState, setGameState] = useState('playing'); 
+            const [activeGuideLevel, setActiveGuideLevel] = useState(null);
+
+            // 스와이프 제스처 트래커용 레퍼런스
+            const touchStartPos = useRef({ x: 0, y: 0 });
+            const isProcessingRef = useRef(false);
+            const boardRef = useRef(null);
+
+            // 상태 참조 레퍼런스 (터치/키보드 리스너 최신 클로저 동기화용)
+            const tilesRef = useRef(tiles);
+            const gameStateRef = useRef(gameState);
+            const handleMoveRef = useRef(null);
+
+            // 매 렌더링마다 최신 handleMove 함수를 레퍼런스에 동기화
+            useEffect(() => {
+                handleMoveRef.current = handleMove;
+            });
+
+            useEffect(() => {
+                tilesRef.current = tiles;
+            }, [tiles]);
+
+            useEffect(() => {
+                gameStateRef.current = gameState;
+            }, [gameState]);
+
+            // 난이도 변경 또는 명예의 전당 활성화 시 난이도별 데이터 분리 로드
+            useEffect(() => {
+                try {
+                    const key = `cosmic_leaderboard_${difficulty}`;
+                    const board = JSON.parse(safeLocalStorage.getItem(key)) || [];
+                    setLeaderboard(board);
+                    if (board.length > 0) {
+                        setBestScore(board[0].score);
+                    } else {
+                        setBestScore(0);
+                    }
+                } catch (e) {
+                    setLeaderboard([]);
+                    setBestScore(0);
+                }
+            }, [difficulty, showLeaderboard]);
+
+            // 최고 점수 동기화 (난이도별 저장)
+            useEffect(() => {
+                if (score > bestScore) {
+                    setBestScore(score);
+                    safeLocalStorage.setItem(`cosmic_best_score_${difficulty}`, score);
+                }
+            }, [score, bestScore, difficulty]);
+
+            useEffect(() => {
+                safeLocalStorage.setItem('cosmic_max_level', maxLevel);
+            }, [maxLevel]);
+
+            // 난이도 설정을 로컬 저장소에 영구 보존
+            useEffect(() => {
+                safeLocalStorage.setItem('cosmic_difficulty', difficulty);
+            }, [difficulty]);
+
+            // 난이도 변경 감지 시 게임 보드 자동 클린 리셋 이펙트
+            useEffect(() => {
+                resetGame();
+            }, [difficulty]);
+
+            // 게임 초기 구동 및 마운트 이벤트 (별 배경 생성 및 오디오 제스처 언락 바인딩)
+            useEffect(() => {
+                // 별 반짝이 배경 동적 자동 생성 (HTML/CSS)
+                const starsBg = document.getElementById('stars-bg');
+                if (starsBg && starsBg.children.length === 0) {
+                    for (let i = 0; i < 40; i++) {
+                        const star = document.createElement('div');
+                        star.className = 'star';
+                        star.style.left = `${Math.random() * 100}%`;
+                        star.style.top = `${Math.random() * 100}%`;
+                        const size = Math.random() * 3.5 + 1.5;
+                        star.style.width = `${size}px`;
+                        star.style.height = `${size}px`;
+                        star.style.animationDelay = `${Math.random() * 3}s`;
+                        star.style.animationDuration = `${Math.random() * 3 + 2}s`;
+                        starsBg.appendChild(star);
+                    }
+                }
+
+                // 브라우저 AudioContext 강제 활성 제스처 리스너 (첫 터치/클릭 즉시 오디오 언락 보장)
+                const unlockAudio = () => {
+                    SoundEngine.init();
+                    window.removeEventListener('click', unlockAudio);
+                    window.removeEventListener('touchstart', unlockAudio);
+                };
+                window.addEventListener('click', unlockAudio);
+                window.addEventListener('touchstart', unlockAudio);
+
+                // 키보드 조작 이벤트 리스너 (최신 레퍼런스를 참조하여 클로저 프리징 현상 해결)
+                const handleKeyDown = (e) => {
+                    if (gameStateRef.current === 'lost' || isProcessingRef.current) return;
+                    if (!handleMoveRef.current) return;
+                    if (['ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); handleMoveRef.current('UP'); }
+                    else if (['ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); handleMoveRef.current('DOWN'); }
+                    else if (['ArrowLeft', 'KeyA'].includes(e.code)) { e.preventDefault(); handleMoveRef.current('LEFT'); }
+                    else if (['ArrowRight', 'KeyD'].includes(e.code)) { e.preventDefault(); handleMoveRef.current('RIGHT'); }
+                };
+
+                window.addEventListener('keydown', handleKeyDown);
+                return () => window.removeEventListener('keydown', handleKeyDown);
+            }, []);
+
+            // 🚀 명예의 전당 저장 처리용 함수
+            const saveScoreToLeaderboard = (scoreToSave, nameToSave = '꼬마탐험가') => {
+                if (scoreToSave <= 0) return;
+                if (lastSavedSessionIdRef.current === gameSessionId) {
+                    return; // Prevent duplicate save for this session
+                }
+                lastSavedSessionIdRef.current = gameSessionId;
+                
+                // 현지 타임존 시간 추출 (yyyy-MM-dd HH:mm)
+                const now = new Date();
+                const padStr = (num) => String(num).padStart(2, '0');
+                const dateStr = `${now.getFullYear()}-${padStr(now.getMonth() + 1)}-${padStr(now.getDate())} ${padStr(now.getHours())}:${padStr(now.getMinutes())}`;
+                
+                const newRecord = {
+                    id: Date.now() + Math.random(),
+                    score: scoreToSave,
+                    date: dateStr,
+                    name: (nameToSave && nameToSave.trim()) ? nameToSave.trim() : '꼬마탐험가'
+                };
+
+                let list = [];
+                const key = `cosmic_leaderboard_${difficulty}`;
+                try {
+                    list = JSON.parse(safeLocalStorage.getItem(key)) || [];
+                } catch (e) {}
+
+                list.push(newRecord);
+                list.sort((a, b) => b.score - a.score); // 내림차순
+                list = list.slice(0, 10); // 상위 10개만 유지
+
+                safeLocalStorage.setItem(key, JSON.stringify(list));
+                setLeaderboard(list);
+                
+                // 기록 등록 시 즉시 최고 기록 싱크 맞춤
+                if (list.length > 0) {
+                    setBestScore(list[0].score);
+                }
+            };
+
+            // 명예의 전당 리스트 완전 비우기 (최고 점수까지 연계 제로화)
+            const clearLeaderboard = () => {
+                const diffLabel = difficulty === 'easy' ? '쉬움' : difficulty === 'normal' ? '보통' : '어려움';
+                if (window.confirm(`🧹 [${diffLabel} 모드] 우주 정거장 기록실의 모든 비행 일지를 지우시겠습니까?`)) {
+                    const key = `cosmic_leaderboard_${difficulty}`;
+                    const bestKey = `cosmic_best_score_${difficulty}`;
+                    safeLocalStorage.removeItem(key);
+                    safeLocalStorage.removeItem(bestKey);
+                    setLeaderboard([]);
+                    setBestScore(0); // 최고 점수도 즉시 0점으로 연계 동기화
+                    SoundEngine.playPop(1);
+                }
+            };
+
+            // 🚀 게임 초기화 및 재설정
+            const resetGame = () => {
+                // 게임 도중 리셋할 경우 직전 점수를 리더보드에 반영 (playing/sandbox 상태이고 아직 오버되지 않았을 때만)
+                if (score > 0 && (gameState === 'playing' || gameState === 'sandbox')) {
+                    saveScoreToLeaderboard(score, playerNameInput);
+                }
+                
+                setScore(0);
+                setGameState('playing');
+                setGameSessionId(Date.now() + Math.random()); // Refresh session ID for new game!
+                isProcessingRef.current = false;
+                
+                // 첫 시작 시 2개 랜덤 타일 추가
+                const t1 = createRandomTile([], 1);
+                const t2 = createRandomTile([t1], Math.random() < 0.95 ? 1 : 2);
+                setTiles(t1 && t2 ? [t1, t2] : t1 ? [t1] : []);
+            };
+
+            // 무작위로 빈 셀 공간 찾아 타일 생성 (난이도에 맞춘 rows * cols 동적 맵핑)
+            const createRandomTile = (currentTiles, forceValue = null) => {
+                const occupied = new Set(
+                    currentTiles
+                        .filter(t => !t.mergedInto)
+                        .map(t => `${t.row},${t.col}`)
+                );
+
+                const emptyCells = [];
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (!occupied.has(`${r},${c}`)) {
+                            emptyCells.push({ r, c });
+                        }
+                    }
+                }
+
+                if (emptyCells.length === 0) return null;
+
+                const pick = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                
+                // ⚙️ 난이도별 타일 스폰 가중치 차등화 (쉬움 모드는 높은 등급 바로 소환되어 블랙홀 달성 가속)
+                let val = forceValue;
+                if (val === null) {
+                    if (difficulty === 'easy') {
+                        // 쉬움 모드: 6세 아이가 어떠한 스트레스도 없이 폭풍 합체를 맛보며 즉각적인 성취감을 얻을 수 있도록 초고단계 대거 스폰!
+                        const rand = Math.random();
+                        if (rand < 0.03) val = 1;      // 우주먼지 (3%)
+                        else if (rand < 0.06) val = 2; // 소행성 (3%)
+                        else if (rand < 0.10) val = 3; // 수성 (4%)
+                        else if (rand < 0.20) val = 4; // 금성 (10%)
+                        else if (rand < 0.40) val = 5; // 지구 (20%)
+                        else if (rand < 0.65) val = 6; // 화성 (25%)
+                        else if (rand < 0.85) val = 7; // 목성 (20%)
+                        else if (rand < 0.95) val = 8; // 토성 (10%)
+                        else val = 9;                  // 해왕성 (5%)!
+                    } else if (difficulty === 'normal') {
+                        // 보통 모드: 적절하게 머지하는 재미와 성취감을 느끼도록 지구와 화성, 목성 스폰을 부드럽게 지원
+                        const rand = Math.random();
+                        if (rand < 0.20) val = 1;      // 우주먼지 (20%)
+                        else if (rand < 0.40) val = 2; // 소행성 (20%)
+                        else if (rand < 0.60) val = 3; // 수성 (20%)
+                        else if (rand < 0.75) val = 4; // 금성 (15%)
+                        else if (rand < 0.87) val = 5; // 지구 (12%)
+                        else if (rand < 0.95) val = 6; // 화성 (8%)
+                        else val = 7;                  // 목성 (5%)!
+                    } else {
+                        // 어려움 모드: 6세 조카 기준의 '어려움'이므로, 어른용 매니악한 벽을 허물고 지구(Lvl 5)까지만 소량 스폰되게 완화
+                        const rand = Math.random();
+                        if (rand < 0.40) val = 1;      // 우주먼지 (40%)
+                        else if (rand < 0.70) val = 2; // 소행성 (30%)
+                        else if (rand < 0.85) val = 3; // 수성 (15%)
+                        else if (rand < 0.95) val = 4; // 금성 (10%)
+                        else val = 5;                  // 지구 (5%)
+                    }
+                }
+
+                return {
+                    id: Date.now() + Math.random(),
+                    value: val,
+                    row: pick.r,
+                    col: pick.c,
+                    isNew: true,
+                    isMerged: false,
+                    mergedInto: null
+                };
+            };
+
+            // 🎮 핵심 2048 슬라이딩 무브 알고리즘 (난이도별 rows, cols 완벽 동적 스케일 지원)
+            const handleMove = (direction) => {
+                if (gameState === 'lost' || isProcessingRef.current) return;
+
+                let hasMoved = false;
+                let moveScore = 0;
+                let nextTiles = tiles.map(t => ({ ...t, isNew: false, isMerged: false }));
+
+                // 1. 방향별 슬라이딩 및 머지 처리
+                if (direction === 'LEFT') {
+                    for (let r = 0; r < rows; r++) {
+                        const rowTiles = nextTiles.filter(t => t.row === r && !t.mergedInto).sort((a, b) => a.col - b.col);
+                        let targetCol = 0;
+
+                        for (let i = 0; i < rowTiles.length; i++) {
+                            const current = rowTiles[i];
+                            if (i + 1 < rowTiles.length && rowTiles[i + 1].value === current.value) {
+                                const next = rowTiles[i + 1];
+                                
+                                // 타일 이동좌표 세팅
+                                current.col = targetCol;
+                                current.value += 1;
+                                current.isMerged = true;
+
+                                next.col = targetCol;
+                                next.mergedInto = current.id;
+
+                                // 스코어 보너스 추가
+                                moveScore += Math.pow(2, current.value);
+                                hasMoved = true;
+                                i++; // 다음 인덱스 건너뜀
+                                targetCol++;
+                            } else {
+                                if (current.col !== targetCol) {
+                                    current.col = targetCol;
+                                    hasMoved = true;
+                                }
+                                targetCol++;
+                            }
+                        }
+                    }
+                } 
+                else if (direction === 'RIGHT') {
+                    for (let r = 0; r < rows; r++) {
+                        const rowTiles = nextTiles.filter(t => t.row === r && !t.mergedInto).sort((a, b) => b.col - a.col);
+                        let targetCol = cols - 1;
+
+                        for (let i = 0; i < rowTiles.length; i++) {
+                            const current = rowTiles[i];
+                            if (i + 1 < rowTiles.length && rowTiles[i + 1].value === current.value) {
+                                const next = rowTiles[i + 1];
+
+                                current.col = targetCol;
+                                current.value += 1;
+                                current.isMerged = true;
+
+                                next.col = targetCol;
+                                next.mergedInto = current.id;
+
+                                moveScore += Math.pow(2, current.value);
+                                hasMoved = true;
+                                i++;
+                                targetCol--;
+                            } else {
+                                if (current.col !== targetCol) {
+                                    current.col = targetCol;
+                                    hasMoved = true;
+                                }
+                                targetCol--;
+                            }
+                        }
+                    }
+                } 
+                else if (direction === 'UP') {
+                    for (let c = 0; c < cols; c++) {
+                        const colTiles = nextTiles.filter(t => t.col === c && !t.mergedInto).sort((a, b) => a.row - b.row);
+                        let targetRow = 0;
+
+                        for (let i = 0; i < colTiles.length; i++) {
+                            const current = colTiles[i];
+                            if (i + 1 < colTiles.length && colTiles[i + 1].value === current.value) {
+                                const next = colTiles[i + 1];
+
+                                current.row = targetRow;
+                                current.value += 1;
+                                current.isMerged = true;
+
+                                next.row = targetRow;
+                                next.mergedInto = current.id;
+
+                                moveScore += Math.pow(2, current.value);
+                                hasMoved = true;
+                                i++;
+                                targetRow++;
+                            } else {
+                                if (current.row !== targetRow) {
+                                    current.row = targetRow;
+                                    hasMoved = true;
+                                }
+                                targetRow++;
+                            }
+                        }
+                    }
+                } 
+                else if (direction === 'DOWN') {
+                    for (let c = 0; c < cols; c++) {
+                        const colTiles = nextTiles.filter(t => t.col === c && !t.mergedInto).sort((a, b) => b.row - a.row);
+                        let targetRow = rows - 1;
+
+                        for (let i = 0; i < colTiles.length; i++) {
+                            const current = colTiles[i];
+                            if (i + 1 < colTiles.length && colTiles[i + 1].value === current.value) {
+                                const next = colTiles[i + 1];
+
+                                current.row = targetRow;
+                                current.value += 1;
+                                current.isMerged = true;
+
+                                next.row = targetRow;
+                                next.mergedInto = current.id;
+
+                                moveScore += Math.pow(2, current.value);
+                                hasMoved = true;
+                                i++;
+                                targetRow--;
+                            } else {
+                                if (current.row !== targetRow) {
+                                    current.row = targetRow;
+                                    hasMoved = true;
+                                }
+                                targetRow--;
+                            }
+                        }
+                    }
+                }
+
+                if (hasMoved) {
+                    isProcessingRef.current = true;
+                    setScore(prev => prev + moveScore);
+                    setTiles(nextTiles);
+
+                    // 1. 머지음 또는 이동음 피드백 트리거
+                    const mergeCount = nextTiles.filter(t => t.isMerged).length;
+                    const maxMergedValue = nextTiles.filter(t => t.isMerged).reduce((max, t) => Math.max(max, t.value), 0);
+                    
+                    if (mergeCount > 0) {
+                        SoundEngine.playPop(maxMergedValue);
+                        // 최대 도달 단계 업데이트 검증
+                        if (maxMergedValue > maxLevel) {
+                            setMaxLevel(maxMergedValue);
+                        }
+                    } else {
+                        SoundEngine.playWhoosh();
+                    }
+
+                    // 2. 140ms 트랜지션 애니메이션 완료 후 클린업 타임아웃
+                    setTimeout(() => {
+                        setTiles(prev => {
+                            // 머지되어 소멸된 타일 리스트에서 삭제
+                            const cleaned = prev
+                                .filter(t => !t.mergedInto)
+                                .map(t => ({ ...t, isMerged: false, isNew: false }));
+
+                            // 새로운 타일 생성
+                            const newSpawn = createRandomTile(cleaned);
+                            const finalTiles = newSpawn ? [...cleaned, newSpawn] : cleaned;
+
+                            // 게임 오버 여부 판독
+                            if (checkGameOver(finalTiles)) {
+                                setGameState('lost');
+                            }
+                            
+                            // 승리 상태 판독 (11단계 블랙홀 첫 달성 시)
+                            const hasBlackHole = finalTiles.some(t => t.value === 11);
+                            if (hasBlackHole && gameState === 'playing') {
+                                setGameState('won');
+                                SoundEngine.playWin();
+                            }
+
+                            isProcessingRef.current = false;
+                            return finalTiles;
+                        });
+                    }, 145);
+                }
+            };
+
+            // 더 이상 움직이거나 머지할 타일이 없는지 검사 (rows * cols 동적 연산 지원)
+            const checkGameOver = (currentTiles) => {
+                // 1. 빈 방이 있으면 오버 아님
+                if (currentTiles.length < rows * cols) return false;
+
+                // 2. rows x cols 이중 반복을 통해 인접셀 동일값 확인
+                const grid = Array(rows).fill(null).map(() => Array(cols).fill(null));
+                currentTiles.forEach(t => {
+                    grid[t.row][t.col] = t.value;
+                });
+
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const val = grid[r][c];
+                        if (val === null) return false;
+                        
+                        // 우측 인접 셀 검사
+                        if (c + 1 < cols && grid[r][c + 1] === val) return false;
+                        // 하단 인접 셀 검사
+                        if (r + 1 < rows && grid[r + 1][c] === val) return false;
+                    }
+                }
+                return true;
+            };
+
+            // 📱 터치 스와이프 제스처 이벤트 추적기 (모바일 스크롤 씹힘 및 이벤트 취소 현상 전격 해결)
+            useEffect(() => {
+                const board = boardRef.current;
+                if (!board) return;
+
+                // 최신 상태 핸들러 호출을 위해 Ref 동기화
+                handleMoveRef.current = handleMove;
+
+                const handleTouchStart = (e) => {
+                    if (e.touches.length > 1) return; // 멀티터치 무시
+                    const touch = e.touches[0];
+                    touchStartPos.current = { x: touch.clientX, y: touch.clientY };
+                };
+
+                const handleTouchMove = (e) => {
+                    // 터치 무브 시 모바일 기본 스크롤/바운스 현상을 막아 슬라이드 이벤트 끊김 방지
+                    if (e.cancelable) {
+                        e.preventDefault();
+                    }
+                };
+
+                const handleTouchEnd = (e) => {
+                    if (isProcessingRef.current || gameStateRef.current === 'lost') return;
+                    if (!handleMoveRef.current) return;
+                    
+                    const touch = e.changedTouches[0];
+                    const diffX = touch.clientX - touchStartPos.current.x;
+                    const diffY = touch.clientY - touchStartPos.current.y;
+                    
+                    const absX = Math.abs(diffX);
+                    const absY = Math.abs(diffY);
+                    
+                    // 최소 25px 이상의 의도된 움직임만 슬라이드로 판독
+                    if (Math.max(absX, absY) > 25) {
+                        if (absX > absY) {
+                            // 가로 방향
+                            if (diffX > 0) handleMoveRef.current('RIGHT');
+                            else handleMoveRef.current('LEFT');
+                        } else {
+                            // 세로 방향
+                            if (diffY > 0) handleMoveRef.current('DOWN');
+                            else handleMoveRef.current('UP');
+                        }
+                    }
+                };
+
+                board.addEventListener('touchstart', handleTouchStart, { passive: true });
+                board.addEventListener('touchmove', handleTouchMove, { passive: false });
+                board.addEventListener('touchend', handleTouchEnd, { passive: true });
+
+                return () => {
+                    board.removeEventListener('touchstart', handleTouchStart);
+                    board.removeEventListener('touchmove', handleTouchMove);
+                    board.removeEventListener('touchend', handleTouchEnd);
+                };
+            }, []);
+
+            // 볼륨 버튼 컨트롤러
+            const toggleMute = () => {
+                const nextMute = !soundMuted;
+                setSoundMuted(nextMute);
+                SoundEngine.setMuted(nextMute);
+                if (!nextMute) {
+                    // 해제 시 피드백
+                    SoundEngine.playPop(3);
+                }
+            };
+
+            // 6세 꼬마 가이드 행성 클릭 시 효과음 피드백 제공 (소리 놀이 기능)
+            const handleGuideClick = (lvl) => {
+                setActiveGuideLevel(lvl);
+                SoundEngine.playPop(lvl);
+                setTimeout(() => setActiveGuideLevel(null), 300);
+            };
+
+            return (
+                <div className="game-container">
+                    {/* 상단 스코어 및 컨트롤 헤더 */}
+                    <div className="header">
+                        <div className="logo-section">
+                            <h1 className="game-title">우주 행성 머지!</h1>
+                            <p className="game-subtitle">{"INU's Cosmic Merge Adventure"}</p>
+                        </div>
+                        <div className="score-row">
+                            <div className="score-box">
+                                <p className="score-label">점수</p>
+                                <p className="score-value">{score}</p>
+                            </div>
+                            <div 
+                                className="score-box" 
+                                style={{ cursor: 'pointer', border: '1.5px solid rgba(255, 218, 121, 0.4)' }}
+                                onClick={() => setShowLeaderboard(true)}
+                                title="명예의 전당 보기"
+                            >
+                                <p className="score-label" style={{ color: 'var(--accent-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '2px' }}>
+                                    최고 기록 🏆
+                                </p>
+                                <p className="score-value" style={{ color: 'var(--accent-color)' }}>{bestScore}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ⚙️ 6세 맞춤형 세련된 3단계 난이도 필터 선택 필터바 */}
+                    <div className="difficulty-row">
+                        <button 
+                            className={`diff-tab ${difficulty === 'easy' ? 'active' : ''}`}
+                            onClick={() => { setDifficulty('easy'); SoundEngine.playPop(1); }}
+                        >
+                            쉬움 🌌 (5x4)
+                        </button>
+                        <button 
+                            className={`diff-tab ${difficulty === 'normal' ? 'active' : ''}`}
+                            onClick={() => { setDifficulty('normal'); SoundEngine.playPop(2); }}
+                        >
+                            보통 🪐 (5x4)
+                        </button>
+                        <button 
+                            className={`diff-tab ${difficulty === 'hard' ? 'active diff-hard' : ''}`}
+                            onClick={() => { setDifficulty('hard'); SoundEngine.playPop(3); }}
+                        >
+                            어려움 🕳️ (5x4)
+                        </button>
+                    </div>
+
+                    {/* 진화 도표 가이드 배너 */}
+                    <EvolutionGuide 
+                        maxLevelReached={maxLevel} 
+                        activeGuideLevel={activeGuideLevel}
+                        onGuideClick={handleGuideClick}
+                    />
+
+                    {/* 🎮 메인 게임 보드판 */}
+                    <div className="board-wrapper">
+                        <div 
+                            ref={boardRef}
+                            className="board"
+                            style={{
+                                gridTemplateColumns: `repeat(${cols}, 1fr)`,
+                                gridTemplateRows: `repeat(${rows}, 1fr)`
+                            }}
+                        >
+                            {/* 배경 dynamic grid 빈 셀 생성 (5x4 보드 일원화: 20칸) */}
+                            {Array(rows * cols).fill(null).map((_, i) => (
+                                <div key={`cell-${i}`} className="cell" />
+                            ))}
+
+                            {/* 떠 있는 활성 행성 타일들 */}
+                            {tiles.map(tile => (
+                                <PlanetTile key={tile.id} tile={tile} rows={rows} cols={cols} />
+                            ))}
+                        </div>
+
+                        {/* 🏆 명예의 전당 Top 10 오버레이 모달 */}
+                        {showLeaderboard && (
+                            <div className="overlay" style={{ justifyContent: 'flex-start', paddingTop: '32px' }}>
+                                <div className="modal-card" style={{ width: '100%' }}>
+                                    <div style={{ fontSize: '3rem', marginBottom: '8px' }}>🏆</div>
+                                    <h2 className="modal-title" style={{ fontSize: '1.6rem', color: 'var(--accent-color)', marginBottom: '4px' }}>
+                                        우주 기록실 [{difficulty === 'easy' ? '쉬움 🌌' : difficulty === 'normal' ? '보통 🪐' : '어려움 🕳️'}]
+                                    </h2>
+                                    <p className="modal-desc" style={{ fontSize: '0.8rem', marginBottom: '14px' }}>
+                                        현재 난이도의 역대 상위 10위 기록들이에요!
+                                    </p>
+                                    
+                                    <div style={{
+                                        width: '100%',
+                                        background: 'rgba(255, 255, 255, 0.05)',
+                                        borderRadius: '20px',
+                                        padding: '8px 12px',
+                                        maxHeight: '260px',
+                                        overflowY: 'auto',
+                                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                                        marginBottom: '20px',
+                                        scrollbarWidth: 'none'
+                                    }}>
+                                        {leaderboard.length === 0 ? (
+                                            <div style={{ padding: '30px 0', color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: '1.5' }}>
+                                                아직 비행 기록이 없어요!<br />첫 비행을 성공적으로 마치고<br />여기에 우주 모험을 기록해 보아요! 🚀
+                                            </div>
+                                        ) : (
+                                            leaderboard.map((item, idx) => (
+                                                <div key={item.id} style={{
+                                                    display: 'flex',
+                                                    justifyContent: 'space-between',
+                                                    alignItems: 'center',
+                                                    padding: '10px 8px',
+                                                    borderBottom: idx < leaderboard.length - 1 ? '1px solid rgba(255,255,255,0.06)' : 'none',
+                                                    fontSize: '0.85rem'
+                                                }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                                        <span style={{
+                                                            fontWeight: '800',
+                                                            color: idx === 0 ? '#ffe259' : idx === 1 ? '#d1d8e0' : idx === 2 ? '#cd7f32' : 'var(--text-muted)',
+                                                            minWidth: '22px'
+                                                        }}>{idx + 1}위</span>
+                                                        <span style={{ fontWeight: '700', color: '#fff' }}>{item.score} 점</span>
+                                                        <span style={{
+                                                            fontSize: '0.65rem',
+                                                            color: idx === 0 ? '#3e2707' : '#ffffff',
+                                                            background: idx === 0 ? '#ffe259' : 'rgba(255,255,255,0.12)',
+                                                            padding: '2px 7px',
+                                                            borderRadius: '8px',
+                                                            fontWeight: '600'
+                                                        }}>
+                                                            {item.name || '꼬마탐험가'}
+                                                        </span>
+                                                    </div>
+                                                    <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>{item.date}</span>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                    
+                                    <button 
+                                        className="btn-large" 
+                                        onClick={() => setShowLeaderboard(false)}
+                                        style={{ minWidth: '130px', padding: '10px 24px', fontSize: '0.95rem' }}
+                                    >
+                                        <span>기록실 닫기 🚀</span>
+                                    </button>
+                                    
+                                    {leaderboard.length > 0 && (
+                                        <button 
+                                            onClick={clearLeaderboard}
+                                            style={{
+                                                background: 'none',
+                                                border: 'none',
+                                                color: 'rgba(255,255,255,0.25)',
+                                                fontSize: '0.7rem',
+                                                marginTop: '18px',
+                                                textDecoration: 'underline',
+                                                cursor: 'pointer'
+                                            }}
+                                        >
+                                            우주 기록실 기록 비우기 🧹
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 🏆 승리 오버레이 모달 (블랙홀 달성 시) */}
+                        {gameState === 'won' && (
+                            <div className="overlay">
+                                <div className="modal-card">
+                                    <div className="modal-icon" style={{ animation: 'spin 12s linear infinite' }}>
+                                        <div className="accretion-disk" style={{ width: '100%', height: '100%', top:0, left:0 }} />
+                                        <div className="planet p-11" style={{ width: '60%', height: '60%', top: '20%', left: '20%', position: 'absolute' }}>
+                                            <PlanetFace value={11} />
+                                        </div>
+                                    </div>
+                                    <h2 className="modal-title win-title">우주 정복 성공!</h2>
+                                    <p className="modal-desc">
+                                        우와! 대단해요!<br />
+                                        가장 신비로운 <b>블랙홀</b>을 만들었어요!<br />
+                                        우리가 우주 최고 탐험가예요! 🌟
+                                    </p>
+                                    <div style={{ margin: '10px 0 16px 0', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+                                        <label style={{ fontSize: '0.85rem', color: 'var(--accent-color)', fontWeight: '600' }}>
+                                            🚀 우주비행사 대장의 이름을 적어주세요!
+                                        </label>
+                                        <input 
+                                            type="text" 
+                                            value={playerNameInput} 
+                                            onChange={(e) => setPlayerNameInput(e.target.value.slice(0, 8))} 
+                                            placeholder="이름을 입력해요"
+                                            style={{
+                                                padding: '10px 16px',
+                                                borderRadius: '16px',
+                                                border: '2px solid rgba(255, 255, 255, 0.25)',
+                                                background: 'rgba(255, 255, 255, 0.12)',
+                                                color: '#fff',
+                                                fontSize: '0.95rem',
+                                                fontWeight: '700',
+                                                textAlign: 'center',
+                                                width: '80%',
+                                                outline: 'none',
+                                                boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)',
+                                                fontFamily: 'inherit'
+                                            }}
+                                        />
+                                    </div>
+                                    <button 
+                                        className="btn-large btn-large-win"
+                                        onClick={() => {
+                                            saveScoreToLeaderboard(score, playerNameInput);
+                                            setGameState('sandbox');
+                                            SoundEngine.playPop(5);
+                                        }}
+                                    >
+                                        <span>🪐 이름 등록하고 계속 놀기</span>
+                                    </button>
+                                    <button 
+                                        className="btn-secondary"
+                                        onClick={() => {
+                                            saveScoreToLeaderboard(score, playerNameInput);
+                                            resetGame();
+                                        }}
+                                        style={{ marginTop: '8px' }}
+                                    >
+                                        등록하고 처음부터 다시하기 🚀
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 🚀 게임 오버 오버레이 모달 */}
+                        {gameState === 'lost' && (
+                            <div className="overlay">
+                                <div className="modal-card">
+                                    <div className="modal-icon" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                                        <div className="planet p-6" style={{ width: '80px', height: '80px' }}>
+                                            <PlanetFace value={6} />
+                                        </div>
+                                    </div>
+                                    <h2 className="modal-title">우주 정복 완료!</h2>
+                                    <p className="modal-desc">
+                                        아쉽게도 우주선 연료가 바닥났어요!<br />
+                                        행성들을 다시 합쳐서<br />
+                                        신비한 블랙홀을 또 만들러 가볼까요?
+                                    </p>
+                                    <div style={{ margin: '10px 0 16px 0', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+                                        <label style={{ fontSize: '0.85rem', color: 'var(--accent-color)', fontWeight: '600' }}>
+                                            🚀 우주비행사 대장의 이름을 적어주세요!
+                                        </label>
+                                        <input 
+                                            type="text" 
+                                            value={playerNameInput} 
+                                            onChange={(e) => setPlayerNameInput(e.target.value.slice(0, 8))} 
+                                            placeholder="이름을 입력해요"
+                                            style={{
+                                                padding: '10px 16px',
+                                                borderRadius: '16px',
+                                                border: '2px solid rgba(255, 255, 255, 0.25)',
+                                                background: 'rgba(255, 255, 255, 0.12)',
+                                                color: '#fff',
+                                                fontSize: '0.95rem',
+                                                fontWeight: '700',
+                                                textAlign: 'center',
+                                                width: '80%',
+                                                outline: 'none',
+                                                boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)',
+                                                fontFamily: 'inherit'
+                                            }}
+                                        />
+                                    </div>
+                                    <button 
+                                        className="btn-large"
+                                        onClick={() => {
+                                            saveScoreToLeaderboard(score, playerNameInput);
+                                            resetGame();
+                                        }}
+                                    >
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: '20px', height: '20px' }}>
+                                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                                        </svg>
+                                        <span>이름 등록하고 다시 출발하기! 🚀</span>
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* 하단 제어 행 및 볼륨 & 재시작 버튼 */}
+                    <div className="controls-row">
+                        <button 
+                            className="action-btn"
+                            onClick={toggleMute}
+                            title={soundMuted ? "소리 켜기" : "소리 끄기"}
+                        >
+                            {soundMuted ? (
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                            ) : (
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                            )}
+                        </button>
+                        
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: '600', textAlign: 'center' }}>
+                            화면을 문지르거나 방향키로 행성을 합쳐봐요! 👈👉
+                        </div>
+
+                        <button 
+                            className="action-btn btn-rocket"
+                            onClick={resetGame}
+                            title="처음부터 다시하기"
+                        >
+                            <svg viewBox="0 0 24 24" style={{ transform: 'rotate(-45deg)' }}>
+                                <path d="M4.5 16.5c-1.5 1.25-2.5 3.5-2.5 3.5s2.25-1 3.5-2.5M12 2C6 2 2 6 2 12c0 2.5 1 4.5 2.5 6l11.5-11.5L12 2zM13 11l6.5-6.5M18 6l3.5 3.5L20 11l-3-3 1-2z" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // 앱 렌더링 시작
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
